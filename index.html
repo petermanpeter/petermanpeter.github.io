@@ -31,9 +31,42 @@
   .card .desc{font-size:14px;line-height:1.55;margin:0;color:#4c463c}
   .card .meta{margin-top:14px;font-size:12px;color:var(--muted)}
   footer{max-width:960px;margin:0 auto;padding:12px 24px 48px;color:var(--muted);font-size:13px}
+
+  /* Homepage-only family login gate. Individual model pages under
+     3d-model/ are intentionally NOT gated: a direct model link opens
+     without login. The password is verified by Firebase Auth (same
+     family account as the RPG); no password is stored in this page. */
+  body.locked header, body.locked main, body.locked footer{display:none}
+  #loginGate{display:none}
+  body.locked #loginGate{display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px}
+  .login-card{background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:36px 32px;max-width:380px;width:100%;text-align:center;
+    box-shadow:0 10px 24px rgba(60,50,30,.12)}
+  .login-card h1{font-size:28px;margin:0 0 6px}
+  .login-card p{color:var(--muted);margin:0 0 20px;font-size:15px}
+  .login-card input{width:100%;font-size:17px;padding:12px 14px;border:1px solid var(--line);
+    border-radius:10px;background:#fff;color:var(--ink);margin-bottom:12px}
+  .login-card button{width:100%;font-size:17px;padding:12px;border:0;border-radius:10px;
+    background:var(--accent);color:#fff;cursor:pointer}
+  .login-card button:disabled{opacity:.55;cursor:default}
+  #loginErr{display:none;color:#b03a2e;font-size:14px;margin:12px 0 0}
+  #loginStatus{color:var(--muted);font-size:14px;margin:12px 0 0}
+  #signOutBtn{background:none;border:1px solid var(--line);border-radius:999px;
+    color:var(--muted);padding:3px 12px;margin-left:10px;cursor:pointer;font-size:12px}
 </style>
 </head>
-<body>
+<body class="locked">
+<div id="loginGate">
+  <form class="login-card" id="loginForm">
+    <h1>🔐 Projects</h1>
+    <p>請入家庭密碼登入 · Please enter the family password</p>
+    <input type="password" id="loginPw" placeholder="家庭密碼 Family password"
+           autocomplete="current-password" aria-label="家庭密碼">
+    <button type="submit" id="loginBtn" disabled>登入 Enter</button>
+    <p id="loginErr"></p>
+    <p id="loginStatus">載入中…</p>
+  </form>
+</div>
 <header>
   <h1>Projects</h1>
   <p>petermanpeter 嘅小作品收藏 · A small collection of personal projects</p>
@@ -95,7 +128,81 @@
   </section>
 </main>
 <footer>
-  地圖同建築數據 © OpenStreetMap contributors · 模型以 Pocket City 引擎製作
+  地圖同建築數據 © OpenStreetMap contributors · 模型以 Pocket City 引擎製作<button id="signOutBtn" type="button">登出</button>
 </footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script>
+(function(){
+  var FAMILY_EMAIL = 'family@paper-rpg-family.web.app';
+  var cfg = {
+    apiKey: "AIzaSyCdVRk2ByRzW_jNctstFlL8s_TJJaTLFog",
+    authDomain: "paper-rpg-family.firebaseapp.com",
+    databaseURL: "https://paper-rpg-family-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "paper-rpg-family",
+    storageBucket: "paper-rpg-family.firebasestorage.app",
+    messagingSenderId: "729990871001",
+    appId: "1:729990871001:web:35b7b446821bebcce94bc8"
+  };
+  var form = document.getElementById('loginForm');
+  var pwEl = document.getElementById('loginPw');
+  var btn = document.getElementById('loginBtn');
+  var errEl = document.getElementById('loginErr');
+  var statusEl = document.getElementById('loginStatus');
+  var signOutBtn = document.getElementById('signOutBtn');
+  var auth = null;
+  function showErr(t){ errEl.textContent = t; errEl.style.display = t ? 'block' : 'none'; }
+  function errText(e){
+    var c = (e && e.code) || '';
+    if(c === 'auth/invalid-credential' || c === 'auth/wrong-password' ||
+       c === 'auth/user-not-found' || c === 'auth/invalid-email')
+      return '密碼唔啱，請再試一次。';
+    if(c === 'auth/too-many-requests') return '試得太多次，請等一陣再試。';
+    if(c === 'auth/network-request-failed') return '網絡連唔到登入服務，請檢查網絡再試。';
+    if(c === 'auth/unauthorized-domain')
+      return '呢個網域未獲授權登入，請喺 Firebase Console 加入 petermanpeter.github.io。';
+    return '登入失敗，請再試一次。';
+  }
+  try{
+    var app = (window.firebase.apps && window.firebase.apps.length)
+      ? window.firebase.apps[0] : window.firebase.initializeApp(cfg);
+    auth = window.firebase.auth(app);
+  }catch(e){
+    statusEl.textContent = '';
+    showErr('登入服務載入失敗，請檢查網絡後重新載入頁面。');
+    return;
+  }
+  auth.onAuthStateChanged(function(u){
+    if(u && !u.isAnonymous && u.email === FAMILY_EMAIL){
+      document.body.classList.remove('locked');
+      showErr(''); statusEl.textContent = '';
+    }else{
+      document.body.classList.add('locked');
+      if(u && u.isAnonymous) auth.signOut().catch(function(){});
+      statusEl.textContent = '';
+      btn.disabled = false;
+      if(pwEl) pwEl.focus();
+    }
+  });
+  form.addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var pw = pwEl.value;
+    if(!pw){ showErr('請入家庭密碼。'); return; }
+    showErr(''); statusEl.textContent = '登入中…'; btn.disabled = true;
+    auth.signInWithEmailAndPassword(FAMILY_EMAIL, pw).then(function(){
+      pwEl.value = ''; statusEl.textContent = '';
+      document.body.classList.remove('locked');
+    }).catch(function(e){
+      showErr(errText(e)); statusEl.textContent = '';
+      btn.disabled = false; pwEl.value = ''; pwEl.focus();
+    });
+  });
+  signOutBtn.addEventListener('click', function(){
+    auth.signOut().then(function(){ location.reload(); })
+               .catch(function(){ location.reload(); });
+  });
+})();
+</script>
 </body>
 </html>
