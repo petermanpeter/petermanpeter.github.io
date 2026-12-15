@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flat F 3D Model 🔐</title>
 <style>
-body{{margin:0;background:#f4efe4;color:#2e2a24;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:"PingFang HK","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif}}
-.card{{background:#fffdf7;border:1px solid #ddd3bd;border-radius:16px;padding:36px 32px;max-width:380px;width:100%;text-align:center;box-shadow:0 10px 24px rgba(60,50,30,.12)}}
-h1{{font-size:28px;margin:0 0 6px}}p{{color:#7a7263;margin:0 0 20px;font-size:15px}}
-input{{width:100%;box-sizing:border-box;font-size:17px;padding:12px 14px;border:1px solid #ddd3bd;border-radius:10px;background:#fff;color:#2e2a24;margin-bottom:12px}}
-button{{width:100%;font-size:17px;padding:12px;border:0;border-radius:10px;background:#3d6b57;color:#fff;cursor:pointer}}button:disabled{{opacity:.55}}
-#err{{display:none;color:#b03a2e;font-size:14px;margin:12px 0 0}}
-#status{{color:#7a7263;font-size:14px;margin:12px 0 0}}
+body{margin:0;background:#f4efe4;color:#2e2a24;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:"PingFang HK","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif}
+.card{background:#fffdf7;border:1px solid #ddd3bd;border-radius:16px;padding:36px 32px;max-width:380px;width:100%;text-align:center;box-shadow:0 10px 24px rgba(60,50,30,.12)}
+h1{font-size:28px;margin:0 0 6px}p{color:#7a7263;margin:0 0 20px;font-size:15px}
+input{width:100%;box-sizing:border-box;font-size:17px;padding:12px 14px;border:1px solid #ddd3bd;border-radius:10px;background:#fff;color:#2e2a24;margin-bottom:12px}
+button{width:100%;font-size:17px;padding:12px;border:0;border-radius:10px;background:#3d6b57;color:#fff;cursor:pointer}button:disabled{opacity:.55}
+#err{display:none;color:#b03a2e;font-size:14px;margin:12px 0 0}
+#status{color:#7a7263;font-size:14px;margin:12px 0 0}
 </style>
 </head>
 <body>
@@ -37726,37 +37726,37 @@ UqE/MUr4dm/rIvtTKrbFJnQoGUoaU4kI7JrjoJuRXbmlkGprqPvSI/ounYQIgudADQ7X8yv426zPGpoq
 MO4U
 </script>
 <script>
-(function(){{
+(function(){
 "use strict";
 var SALT="sYnzgAalMNvPqDExcGns8Q==",IV="LwW3dJxGaueH/pbl",ITER=600000,GZ=1;
 var form=document.getElementById("f"),pwEl=document.getElementById("pw"),btn=document.getElementById("btn"),errEl=document.getElementById("err"),statusEl=document.getElementById("status");
-function unb64(s){{var bin=atob(s),b=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return b;}}
-function showErr(t){{errEl.textContent=t;errEl.style.display=t?"block":"none";}}
+function unb64(s){var bin=atob(s),b=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return b;}
+function showErr(t){errEl.textContent=t;errEl.style.display=t?"block":"none";}
 pwEl.focus();
-form.addEventListener("submit",function(ev){{
+form.addEventListener("submit",function(ev){
  ev.preventDefault();
- var pw=pwEl.value; if(!pw){{showErr("請入密碼。");return;}}
+ var pw=pwEl.value; if(!pw){showErr("請入密碼。");return;}
  showErr("");statusEl.textContent="解鎖中…";btn.disabled=true;
  var enc=new TextEncoder();
  crypto.subtle.importKey("raw",enc.encode(pw),"PBKDF2",false,["deriveKey"])
- .then(function(base){{return crypto.subtle.deriveKey({{name:"PBKDF2",salt:unb64(SALT),iterations:ITER,hash:"SHA-256"}},base,{{name:"AES-GCM",length:256}},false,["decrypt"]);}})
- .then(function(key){{return crypto.subtle.decrypt({{name:"AES-GCM",iv:unb64(IV)}},key,unb64(document.getElementById("ct").textContent.replace(/\\s+/g,"")));}})
- .then(function(pt){{
-   if(GZ&&window.DecompressionStream){{
+ .then(function(base){return crypto.subtle.deriveKey({name:"PBKDF2",salt:unb64(SALT),iterations:ITER,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]);})
+ .then(function(key){return crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(IV)},key,unb64(document.getElementById("ct").textContent.replace(/\\s+/g,"")));})
+ .then(function(pt){
+   if(GZ&&window.DecompressionStream){
      return new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
-   }}
+   }
    return pt;
- }})
- .then(function(buf){{
+ })
+ .then(function(buf){
    var html=new TextDecoder().decode(buf);
    document.open();document.write(html);document.close();
- }})
- .catch(function(){{
+ })
+ .catch(function(){
    showErr("密碼唔啱，請再試一次。");statusEl.textContent="";
    btn.disabled=false;pwEl.value="";pwEl.focus();
- }});
-}});
-}})();
+ });
+});
+})();
 </script>
 </body>
 </html>
