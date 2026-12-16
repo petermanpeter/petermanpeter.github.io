@@ -3653,7 +3653,7 @@ const wobble=0, finish='wash';   // one look for every city: the Colour wash fin
 /* ---------- cameras and views ---------- */
 const autoZoom=+(302/(size*1.62)).toFixed(3);
 const iso={yaw:-35,pitch:33,zoom:autoZoom,x:0,y:0,z:4,...((CITY.cameras||{}).iso||{})};
-const maxZoom=iso.zoom*10,minZoom=iso.zoom*.55;
+const maxZoom=iso.zoom*6,minZoom=iso.zoom*.55;/* St Catherines interaction patch: 600% max zoom */
 const cameras={iso,bird:{yaw:iso.yaw-5,pitch:72,zoom:iso.zoom*.95,x:0,y:0,z:4,...((CITY.cameras||{}).bird||{})}};
 const focusCameras={};
 const viewList=[['cine','Cinematic']];   // Cinematic opens the page (it starts on the whole-plate camera and drifts); no separate Overview tab (April, 2026-11-20)
@@ -3739,14 +3739,29 @@ function selectSeason(s){
 $('chips').onclick=e=>{const b=e.target.closest('[data-s]');if(b)selectSeason(b.dataset.s)};
 $('snow').onclick=()=>selectSeason(season===subSeason.id?subSeason.sub:subSeason.id);$('event').onchange=e=>selectSeason(e.target.value||ordinary);
 $('notesBtn').onclick=()=>$('notes').showModal();$('closeNotes').onclick=()=>$('notes').close();$('notes').onclick=e=>{if(e.target===$('notes')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close()}};
-$('hint').textContent=phone?'Drag to turn · Pinch to zoom':'Drag to turn · Scroll to zoom';
+$('hint').textContent=phone?'Drag to move · Pinch to zoom · Twist to turn':'Drag to move · Shift-drag to turn · Scroll to zoom';
 const touches=new Map();let baseline=null;
-function resetTouch(){const p=[...touches.values()];baseline=p.length?{x:p[0].x,y:p[0].y,yaw:goal.yaw,pitch:goal.pitch,zoom:goal.zoom,dist:p[1]?Math.max(1,Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)):0}:null}
-canvas.onpointerdown=e=>{if(e.button!==0)return;canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,{x:e.clientX,y:e.clientY});resetTouch()};
+/* St Catherines interaction patch: drag moves camera position (pan);
+   Shift/right/middle-drag rotates; pinch zooms, centroid pans, twist rotates. */
+function panBy(dx,dy){
+  const ppu=Math.min(stage.clientWidth/302,stage.clientHeight/202)*goal.zoom;
+  const k=1/(ppu*Math.sqrt(1.5)),t=goal.yaw*Math.PI/180,sp=Math.max(.25,Math.sin(goal.pitch*Math.PI/180));
+  const R=[-Math.sin(t),Math.cos(t)],F=[-Math.cos(t),-Math.sin(t)];
+  goal.x+=-dx*k*R[0]+dy*k/sp*F[0];goal.y+=-dx*k*R[1]+dy*k/sp*F[1];
+  goal.x=Math.max(-75,Math.min(75,goal.x));goal.y=Math.max(-75,Math.min(75,goal.y));
+}
+function resetTouch(){const p=[...touches.values()];baseline=p.length?{x:p[0].x,y:p[0].y,cx:p.reduce((a,q)=>a+q.x,0)/p.length,cy:p.reduce((a,q)=>a+q.y,0)/p.length,yaw:goal.yaw,pitch:goal.pitch,zoom:goal.zoom,gx:goal.x,gy:goal.y,dist:p[1]?Math.max(1,Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)):0,ang:p[1]?Math.atan2(p[1].y-p[0].y,p[1].x-p[0].x):0}:null}
+canvas.oncontextmenu=e=>e.preventDefault();
+canvas.onpointerdown=e=>{if(e.button>2)return;canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,{x:e.clientX,y:e.clientY,rot:e.button!==0||e.shiftKey});resetTouch()};
 canvas.onpointermove=e=>{
-  if(!touches.has(e.pointerId))return;touches.set(e.pointerId,{x:e.clientX,y:e.clientY});const p=[...touches.values()],b=baseline;
-  if(p.length===2){freeView();goal.zoom=Math.max(minZoom,Math.min(maxZoom,b.zoom*Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)/b.dist))}
-  else if(p.length===1 && Math.hypot(p[0].x-b.x,p[0].y-b.y)>2){freeView();goal.yaw=b.yaw-(p[0].x-b.x)*.36;goal.pitch=Math.max(12,Math.min(74,b.pitch+(p[0].y-b.y)*.22))}
+  if(!touches.has(e.pointerId))return;const prev=touches.get(e.pointerId);touches.set(e.pointerId,{x:e.clientX,y:e.clientY,rot:prev.rot});const p=[...touches.values()],b=baseline;
+  if(p.length===2){freeView();goal.zoom=Math.max(minZoom,Math.min(maxZoom,b.zoom*Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)/b.dist));
+    let da=Math.atan2(p[1].y-p[0].y,p[1].x-p[0].x)-b.ang;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
+    goal.yaw=b.yaw+da*180/Math.PI;
+    goal.x=b.gx;goal.y=b.gy;panBy(p.reduce((a,q)=>a+q.x,0)/2-b.cx,p.reduce((a,q)=>a+q.y,0)/2-b.cy)}
+  else if(p.length===1 && Math.hypot(p[0].x-b.x,p[0].y-b.y)>2){freeView();
+    if(p[0].rot){goal.yaw=b.yaw-(p[0].x-b.x)*.36;goal.pitch=Math.max(12,Math.min(74,b.pitch+(p[0].y-b.y)*.22))}
+    else{goal.x=b.gx;goal.y=b.gy;panBy(p[0].x-b.x,p[0].y-b.y)}}
   redraw();
 };
 canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{touches.delete(e.pointerId);resetTouch()};
@@ -3797,7 +3812,7 @@ function resize(){
   W=stage.clientWidth;H=stage.clientHeight;generation++;
   const next=phoneProfile();
   if(phone!==next){phone=next;for(const slot of workers)slot.worker.terminate();workers=[];mainRenderer=null;attemptedFallback=false;lastKey='';time=0;
-    toggleLegend(!phone);$('hint').textContent=phone?'Drag to turn · Pinch to zoom':'Drag to turn · Scroll to zoom';startWorkers()}
+    toggleLegend(!phone);$('hint').textContent=phone?'Drag to move · Pinch to zoom · Twist to turn':'Drag to move · Shift-drag to turn · Scroll to zoom';startWorkers()}
   redraw();
 }
 new ResizeObserver(resize).observe(stage);resize();
