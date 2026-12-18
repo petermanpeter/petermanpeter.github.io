@@ -1761,11 +1761,9 @@ const LANDMARKS = [
            + drawZebra(27.15, 172.0, 0, 1, 2.9, Z + 0.026)
            + drawZebra(27.15, 260.0, 0, 1, 2.9, Z + 0.026);
 
-        // Vehicular service bridge spur off Lok Shun Path at y=-40 (OSM w1280823942) + east service bay (OSM w255994252)
-        s += shape(atZ([[-125.0, -42.6], [-103.5, -42.6], [-103.5, -37.2], [-125.0, -37.2]], Z + 0.015), '#8b8a8e', 0.16)
-           + edge([-125.0, -42.6, Z + 0.85], [-108.0, -42.6, Z + 0.85], '#eceae2', 0.2)
-           + edge([-125.0, -37.2, Z + 0.85], [-108.0, -37.2, Z + 0.85], '#eceae2', 0.2)
-           + shape(atZ([[-72.5, 287.2], [-44.5, 287.0], [-44.5, 291.8], [-72.5, 292.0]], Z + 0.015), '#8b8a8e', 0.14);
+        // NOTE (user-confirmed 2026-12-18): vehicular service bridge spur at y=-40 (x=-125..-103.5, OSM w1280823942)
+        // west of swimming pool to outside-estate trees removed; do not re-add. Keep east service bay (OSM w255994252).
+        s += shape(atZ([[-72.5, 287.2], [-44.5, 287.0], [-44.5, 291.8], [-72.5, 292.0]], Z + 0.015), '#8b8a8e', 0.14);
 
         // Continuous lush green parapet hedge & perimeter guardrail along full west/north/NE podium edge
         const westHedgePts = [[-83.5, -97.8], [-94.0, -87.4], [-108.2, -72.0], [-108.0, -43.5]];
@@ -2132,8 +2130,8 @@ const LANDMARKS = [
         // Short lobby entrance spurs from lower walkway to Blocks 5 & 3 (clear of tower rings)
         topParts.push(drawCoveredWalkway([[-17.8, 77.0], [-15.2, 77.0]], Z, 3.3, 1.35, '#bfd8d6', 2.4));
         topParts.push(drawCoveredWalkway([[-17.8, 123.7], [-15.1, 123.7]], Z, 3.3, 1.35, '#bfd8d6', 2.4));
-        // 3) Club Ascot -> Block 7 covered link (meets lower spine cleanly at x=-22.0)
-        topParts.push(drawCoveredWalkway([[-43.0, -55.0], [-32.0, -53.5], [-22.0, -52.0]], Z, 3.5, 1.85, '#b9d4d6', 3.6));
+        // NOTE (user-confirmed 2026-12-18): short covered walkway link from Club Ascot to lower covered walkway
+        // ([[-43.0, -55.0], [-32.0, -53.5], [-22.0, -52.0]]) removed; do not re-add. Club Ascot & lower walkway kept.
         // NOTE (user-confirmed 2026-12-18): upper east-west pedestrian cover along the open promenade
         // does NOT exist and remains removed; open tiled promenade & medallions sit north of the lower walkway.
         // 4) North spine: utility -> west of Block 8 -> south of Blocks 8 & 9 (x=-45.5, clear of B8/B9) -> around Circular Plaza -> Blocks 10 & 11 (x=-29.1, clear of B10/B11)
