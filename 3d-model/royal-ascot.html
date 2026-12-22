@@ -2301,6 +2301,71 @@ function drawSantaBalloon(cx, cy, Z, ang = 0.6) {
   return { fp: ccw(polygon(cx, cy, 1.05, 10)), z0: Z, z1: z0 + 2.95, svg: s };
 }
 
+// RPG v83/v84/v86/v87 Toyota Coaster buses, 80% size: L=8.1 m, W=2.5 m, H=2.75 m, nose +y along road, door left (-x kerb)
+function drawCoasterBus(cx, cy, Z, o) {
+  const crect = (x0, x1, y0, y1) => ccw([[cx + x0, cy + y0], [cx + x1, cy + y0], [cx + x1, cy + y1], [cx + x0, cy + y1]]);
+  let s = shape(atZ(crect(-1.35, 1.35, -4.2, 4.2), Z + 0.04), 'rgba(20,22,26,0.28)', 0);
+  for (const [wx, wy] of [[-1.18, 2.55], [1.18, 2.55], [-1.18, -2.55], [1.18, -2.55]]) {
+    const tr = crect(wx - 0.20, wx + 0.20, wy - 0.52, wy + 0.52);
+    s += prismWalls(tr, Z + 0.05, Z + 0.95, '#17191d', 0.12) + shape(atZ(tr, Z + 0.95), '#cfd5dc', 0.08);
+  }
+  const body = crect(-1.25, 1.25, -4.05, 4.05);
+  s += prismWalls(body, Z + 0.42, Z + 2.55, o.body, 0.22) + shape(atZ(body, Z + 2.55), o.roof, 0.18);
+  // tinted window band + pillars
+  const win = crect(-1.27, 1.27, -3.85, 3.55);
+  s += prismWalls(win, Z + 1.62, Z + 2.38, '#1d2c38', 0.10);
+  for (let yy = -3.4; yy <= 3.4; yy += 1.13) {
+    s += edge([cx - 1.29, cy + yy, Z + 1.62], [cx - 1.29, cy + yy, Z + 2.38], o.body, 0.14)
+       + edge([cx + 1.29, cy + yy, Z + 1.62], [cx + 1.29, cy + yy, Z + 2.38], o.body, 0.14);
+  }
+  // livery stripes along both sides
+  for (const sx of [-1.29, 1.29]) {
+    s += edge([cx + sx, cy - 3.95, Z + 1.28], [cx + sx, cy + 3.95, Z + 1.28], o.stripe1, 0.34)
+       + edge([cx + sx, cy - 3.95, Z + 0.92], [cx + sx, cy + 3.95, Z + 0.92], o.stripe2, 0.26);
+  }
+  if (o.wave) { // shuttle green wave
+    for (const sx of [-1.30, 1.30]) for (let k = 0; k < 6; k++) {
+      const y0 = -3.6 + k * 1.2;
+      s += edge([cx + sx, cy + y0, Z + 0.75 + 0.35 * Math.sin(k)], [cx + sx, cy + y0 + 1.2, Z + 0.75 + 0.35 * Math.sin(k + 1)], '#159947', 0.42);
+    }
+  }
+  // windscreen, black brow, headlamps, mirrors, plates (white front / yellow rear; plate text in HTML labels)
+  s += shape(atZ(crect(-1.08, 1.08, 3.86, 4.08), Z + 1.95), '#24384a', 0.10)
+     + shape(atZ(crect(-1.12, 1.12, 3.92, 4.10), Z + 2.42), o.brow || o.body, 0.08)
+     + shape(atZ(crect(-1.05, -0.55, 3.98, 4.12), Z + 1.02), '#f4fbff', 0.08)
+     + shape(atZ(crect(0.55, 1.05, 3.98, 4.12), Z + 1.02), '#f4fbff', 0.08)
+     + shape(atZ(crect(-0.42, 0.42, 4.02, 4.14), Z + 0.62), '#ffffff', 0.08)
+     + shape(atZ(crect(-0.42, 0.42, -4.14, -4.02), Z + 0.72), '#f2c830', 0.08)
+     + shape(atZ(crect(-1.05, -0.55, -4.12, -3.98), Z + 1.05), '#d81822', 0.08)
+     + shape(atZ(crect(0.55, 1.05, -4.12, -3.98), Z + 1.05), '#d81822', 0.08)
+     + shape(atZ(crect(-1.48, -1.28, 3.55, 3.95), Z + 2.05), '#22262c', 0.08)
+     + shape(atZ(crect(1.28, 1.48, 3.55, 3.95), Z + 2.05), '#22262c', 0.08);
+  // left sliding door outline (kerb side)
+  s += edge([cx - 1.30, cy + 1.55, Z + 0.45], [cx - 1.30, cy + 1.55, Z + 2.35], '#3a424c', 0.12)
+     + edge([cx - 1.30, cy + 2.75, Z + 0.45], [cx - 1.30, cy + 2.75, Z + 2.35], '#3a424c', 0.12);
+  // roof pod / AC
+  s += shape(atZ(crect(-0.75, 0.75, -2.6, 1.8), Z + 2.72), o.roof, 0.12);
+  return { fp: crect(-1.55, 1.55, -4.25, 4.25), z0: Z, z1: Z + 2.85, svg: s };
+}
+
+// RPG v82 water gun on stand at big pool corner (orange body, blue tank, yellow nozzle, red tip)
+function drawPoolWaterGun(cx, cy, Z, ang) {
+  const ca = Math.cos(ang), sa = Math.sin(ang);
+  const q = (lx, ly) => [cx + lx * ca - ly * sa, cy + lx * sa + ly * ca];
+  let s = shape(atZ(polygon(cx, cy, 0.85, 10), Z + 0.04), 'rgba(20,22,26,0.24)', 0)
+        + stick([cx, cy, Z + 0.05], [cx, cy, Z + 0.95], 0.09, '#5a646e');
+  const body = ccw([q(-0.24, -0.95), q(0.24, -0.95), q(0.24, 0.95), q(-0.24, 0.95)]);
+  s += prismWalls(body, Z + 0.95, Z + 1.42, '#ff7a1a', 0.12) + shape(atZ(body, Z + 1.42), '#ff8c3a', 0.10);
+  const tank = ccw([q(-0.30, -0.62), q(0.30, -0.62), q(0.30, 0.42), q(-0.30, 0.42)]);
+  s += prismWalls(tank, Z + 1.42, Z + 1.86, '#35b6ff', 0.12) + shape(atZ(tank, Z + 1.86), '#6fd0ff', 0.10);
+  const noz = q(0, 1.18), tip = q(0, 1.48), grip = q(0, -0.55);
+  s += edge([q(0, 0.9)[0], q(0, 0.9)[1], Z + 1.20], [noz[0], noz[1], Z + 1.20], '#ffd23c', 0.30)
+     + edge([noz[0], noz[1], Z + 1.20], [tip[0], tip[1], Z + 1.20], '#e8232a', 0.20)
+     + stick([grip[0], grip[1], Z + 0.98], [grip[0], grip[1], Z + 0.45], 0.14, '#2456c8')
+     + shape(atZ(polygon(q(0, 0.62)[0], q(0, 0.62)[1], 0.20, 8), Z + 1.72), '#2ee66b', 0.08);
+  return { fp: ccw(polygon(cx, cy, 1.15, 8)), z0: Z, z1: Z + 1.95, svg: s };
+}
+
 const LANDMARKS = [
   {
     name: 'Royal Ascot podium & towers',
@@ -2408,10 +2473,25 @@ const LANDMARKS = [
            + openEdge([[32.9, -86, Z + 0.55], [32.7, 281.5, Z + 0.55], [39.6, 281.5, Z + 0.55], [39.6, 357.5, Z + 0.55]], '#f2f0e8', 0.25);
 
         // Full Perimeter road loop (OSM w227755025 + SE roundabout w227755026): raised kerb + asphalt + dashed centreline + 10 zebras
-        s += drawFlatStrip(PERIM_ROAD_PTS, 3.65, Z + 0.008, '#ddd3be', false)
-           + drawFlatStrip(PERIM_ROUNDABOUT_PTS, 3.65, Z + 0.008, '#ddd3be', true)
-           + drawFlatStrip(PERIM_ROAD_PTS, 2.95, Z + 0.016, '#8b8a8e', false)
-           + drawFlatStrip(PERIM_ROUNDABOUT_PTS, 2.95, Z + 0.016, '#8b8a8e', true);
+        // RPG v85: estate surrounding loop road = light pink/brown fan-arc small-brick 細磚 paving, NOT black asphalt
+        // (Lok King Street outside estate stays asphalt in scene layer)
+        s += drawFlatStrip(PERIM_ROAD_PTS, 3.65, Z + 0.008, '#e3c8b2', false)
+           + drawFlatStrip(PERIM_ROUNDABOUT_PTS, 3.65, Z + 0.008, '#e3c8b2', true)
+           + drawFlatStrip(PERIM_ROAD_PTS, 2.95, Z + 0.016, '#c99f83', false)
+           + drawFlatStrip(PERIM_ROUNDABOUT_PTS, 2.95, Z + 0.016, '#c99f83', true)
+           + drawFlatStrip(PERIM_ROAD_PTS, 1.55, Z + 0.020, '#d4ae94', false)
+           + drawFlatStrip(PERIM_ROUNDABOUT_PTS, 1.55, Z + 0.020, '#d4ae94', true);
+        // fan-arc small-brick joints across loop road
+        for (let i = 0; i < PERIM_ROAD_PTS.length - 1; i++) {
+          const a = PERIM_ROAD_PTS[i], b = PERIM_ROAD_PTS[i + 1];
+          const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+          if (L < 4) continue;
+          const ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, nx = -uy, ny = ux;
+          for (let d = 2.2; d < L; d += 4.4) {
+            const mx = a[0] + ux * d, my = a[1] + uy * d;
+            s += edge([mx - nx * 2.8, my - ny * 2.8, Z + 0.022], [mx + nx * 2.8, my + ny * 2.8, Z + 0.022], (Math.round(d) % 2 ? '#b98a6c' : '#e0bda2'), 0.09);
+          }
+        }
         // Roundabout planted centre island
         s += shape(atZ(polygon(18.4, 347.0, 4.6, 14), Z + 0.022), '#b5c799', 0.16);
         // Dashed white centreline along full perimeter road loop
@@ -2425,7 +2505,7 @@ const LANDMARKS = [
             s += edge(
               [a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0, Z + 0.024],
               [a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1, Z + 0.024],
-              '#efeae0', 0.12
+              '#e8cdb4', 0.10
             );
           }
         }
@@ -2443,7 +2523,7 @@ const LANDMARKS = [
 
         // NOTE (user-confirmed 2026-12-18): vehicular service bridge spur at y=-40 (x=-125..-103.5, OSM w1280823942)
         // west of swimming pool to outside-estate trees removed; do not re-add. Keep east service bay (OSM w255994252).
-        s += shape(atZ([[-72.5, 287.2], [-44.5, 287.0], [-44.5, 291.8], [-72.5, 292.0]], Z + 0.015), '#8b8a8e', 0.14);
+        s += shape(atZ([[-72.5, 287.2], [-44.5, 287.0], [-44.5, 291.8], [-72.5, 292.0]], Z + 0.015), '#c99f83', 0.14);
 
         // Continuous lush green parapet hedge & perimeter guardrail along full west/north/NE podium edge
         const westHedgePts = [[-83.5, -97.8], [-94.0, -87.4], [-108.2, -72.0], [-108.0, -43.5]];
@@ -2772,6 +2852,16 @@ const LANDMARKS = [
           topParts.push(drawChingBlanket(-52.0, -16.0, Z, 0.4));
           // 5) Santa Claus balloon (聖誕老人氣球) on open promenade near Block 6/7 hall
           topParts.push(drawSantaBalloon(-30.5, -15.5, Z, 0.6));
+          // RPG v82: 4 water guns at 4 corners of big Club Ascot pool (exact ESTATE_POOL_CORNERS)
+          for (const [gx, gy] of [[-37.7, -64.2], [-52.8, -79.3], [-75.2, -26.7], [-90.3, -41.8]]) {
+            topParts.push(drawPoolWaterGun(gx, gy, Z, Math.atan2(-64 - gx, -53 - gy)));
+          }
+          // RPG v83/v87 St Catherine's school bus JE 6362 route 7, east loop road beside Block 6 (clear of VY 7647)
+          topParts.push(drawCoasterBus(26.3, 9.0, Z, { body: '#f3ead2', roof: '#7fb6d9', stripe1: '#2e7fc2', stripe2: '#c2187a' }));
+          // RPG v84/v87 Royal Ascot shuttle YN 5042 route 6, east loop road beside Block 5
+          topParts.push(drawCoasterBus(26.3, 77.1, Z, { body: '#f6f8f4', roof: '#ffffff', stripe1: '#159947', stripe2: '#8fd0a4', brow: '#15181c', wave: true }));
+          // RPG v87 Pui Ching Primary school bus VD 208, east loop road beside Block 3
+          topParts.push(drawCoasterBus(26.3, 123.7, Z, { body: '#2c121e', roof: '#3a1a28', stripe1: '#5a2438', stripe2: '#7fb6d9', brow: '#100a0e' }));
 
           // Central red-brown activity playground frame (garden plan, south of Block 8)
           const ax = -47.5, ay = 95.5;
@@ -2955,7 +3045,7 @@ const LANDMARKS = [
       const mallRing = ccw(mallNotched);
       const topRing = ccw(topB.ring);
       const H0 = 6.8, H = 9.0, Z = H + 0.05;
-      const mallSt = makeStyle({ facade: 'plain', wall: '#ece8de', floor: 3.4, shop: 'poi' });
+      const mallSt = makeStyle({ facade: 'plain', wall: '#b9947d', floor: 3.4, shop: 'poi' }); // RPG v85 curved brown-marble facade
       const topSt = makeStyle({ facade: 'plain', wall: '#f0ede5', floor: 3.0, shop: 'none' });
       const mallSides = walls(mallRing, 0, H0, { st: mallSt, b: mallB, body: '#ece8de' });
       const topSides = walls(topRing, H0, H, { st: topSt, body: '#f0ede5' });
@@ -2973,7 +3063,7 @@ const LANDMARKS = [
       });
       return obj(mallRing, H + 6.0, () => {
         const lawn = SEASON.snow ? snowy('#b7c89c', 0.88) : '#b5c799';
-        let s = mallSides() + shape(atZ(mallRing, H0), lawn, 0.45)
+        let s = mallSides() + shape(atZ(mallRing, H0), '#c9b8a4', 0.45)
           + topSides() + shape(atZ(topRing, H), lawn, 0.4);
         for (const p of paths) s += shape(atZ(ribbonPoly(p, 1.7), Z), '#e2d5bc', 0.15);
         // Plaza Ascot roof-garden oval fountain & linear water channel (visible far left of garden plan)
@@ -2992,6 +3082,33 @@ const LANDMARKS = [
             + loft(oct(tx, ty, r, Z + 1.3 * sc), oct(tx, ty, r * 0.6, Z + 4.2 * sc), n => tone(n, soft(leaf)))
             + peak(ccw(polygon(tx, ty, r * 0.62, 8)), Z + 4.2 * sc, [tx, ty, Z + 5.2 * sc], leaf);
           parts.push({ fp: tFp, z0: Z, z1: Z + 5.2 * sc, svg: tSvg });
+        }
+        // RPG v85 Plaza Ascot mall clear: pink forecourt, curved brown-marble facade, canopy, pillars, doors/shopfronts
+        // escalator left (+y), trees middle, mall right (-y, centre -106.5,-148); sign text via HTML label (unmirrored)
+        s += shape(atZ([[-129, -161.2], [-109, -161.2], [-109, -135.5], [-129, -135.5]], 0.36), '#e3b7a4', 0.16)
+           + shape(atZ([[-129, -135.5], [-113.5, -135.5], [-113.5, -109], [-129, -109]], 0.30), '#d9c9b8', 0.14);
+        for (let k = 0; k < 7; k++) { // curved facade arc segments
+          const a0 = -0.62 + k * 0.185, a1 = a0 + 0.185;
+          const p0 = [-106.5 - 3.2 * Math.cos(a0), -148 + 13.5 * Math.sin(a0)];
+          const p1 = [-106.5 - 3.2 * Math.cos(a1), -148 + 13.5 * Math.sin(a1)];
+          s += shape([[p0[0], p0[1], 0.36], [p1[0], p1[1], 0.36], [p1[0], p1[1], 6.8], [p0[0], p0[1], 6.8]], k % 2 ? '#b9947d' : '#c8a690', 0.22)
+             + shape([[p0[0] - 0.12, p0[1], 1.0], [p1[0] - 0.12, p1[1], 1.0], [p1[0] - 0.12, p1[1], 4.4], [p0[0] - 0.12, p0[1], 4.4]], '#33565f', 0.14);
+        }
+        // flat glass canopy + 2 silver pillars + gold horse drawn geometry on facade
+        s += shape(atZ([[-112.5, -154.5], [-108.2, -154.5], [-108.2, -141.5], [-112.5, -141.5]], 5.15), 'rgba(94,134,141,0.72)', 0.16);
+        for (const [px, py] of [[-109.5, -144.2], [-109.5, -151.8]]) {
+          s += prismWalls(ccw(polygon(px, py, 0.55, 10)), 0.36, 5.15, '#cbd5de', 0.16)
+             + shape(atZ(polygon(px, py, 0.55, 10), 5.15), '#e6edf2', 0.12);
+        }
+        s += shape([[-110.05, -149.6, 5.55], [-110.05, -146.4, 5.55], [-110.05, -146.4, 6.45], [-110.05, -149.6, 6.45]], '#c9a227', 0.14)
+           + edge([-110.1, -149.2, 5.75], [-110.1, -146.8, 6.25], '#8a6d14', 0.18);
+        // trees/planters middle between escalator and mall
+        for (const [tx, ty] of [[-121, -118], [-119, -126], [-122, -133]]) {
+          const tFp2 = ccw(polygon(tx, ty, 2.6, 8));
+          const tSvg2 = loft(oct(tx, ty, 0.32, 0.3), oct(tx, ty, 0.26, 1.8), n => tone(n, soft('#7d6147')))
+            + loft(oct(tx, ty, 2.6, 1.6), oct(tx, ty, 1.55, 4.8), n => tone(n, soft(leaf)))
+            + peak(ccw(polygon(tx, ty, 1.6, 8)), 4.8, [tx, ty, 6.0], leaf);
+          parts.push({ fp: tFp2, z0: 0, z1: 6.0, svg: tSvg2 });
         }
         return s + planSort(parts);
       });
@@ -4466,7 +4583,7 @@ selectSeason(season);setPlay(playing);requestAnimationFrame(tick);
 <script>
 /* Injected map labels - see work/inject_labels.py */
 (function(){
-var LABELS = [[0.5, 307.7, 115, "第1座"], [1.1, 261.5, 115, "第2座"], [2, 123, 135, "第3座"], [2, 77, 135, "第5座"], [0, 0, 117, "第6座"], [-1, -52, 120, "第7座"], [-68, 124, 140, "第8座"], [-68, 170, 140, "第9座"], [-51.6, 215.9, 138, "第10座"], [-51.7, 261.3, 138, "第11座"], [-56, 30, 10, "網球場"], [-65, -54, 10, "泳池"], [-40, 323, 10, "園林泳池"], [-77, -2, 11, "Club Ascot 公園"], [-86.5, 146.5, 11, "第8/9座公園"], [-35, 95, 10, "棋藝亭"], [-53, -43, 16, "駿景閣"], [-76, -125, 9, "駿景廣場"], [150, 95, 20, "沙田馬場"], [-114, -104, 6, "屋苑入口"], [-102, -91, 11, "扶手電梯及樓梯"], [-46, -38, 12, "Club Ascot"], [-22, 171.5, 10, "圓形廣場"], [-44, 102, 10, "園林池塘"], [0, -26, 17, "第6/7座室內大堂"], [25.7, -2.0, 11.5, "VY 7647"]];
+var LABELS = [[0.5, 307.7, 115, "第1座"], [1.1, 261.5, 115, "第2座"], [2, 123, 135, "第3座"], [2, 77, 135, "第5座"], [0, 0, 117, "第6座"], [-1, -52, 120, "第7座"], [-68, 124, 140, "第8座"], [-68, 170, 140, "第9座"], [-51.6, 215.9, 138, "第10座"], [-51.7, 261.3, 138, "第11座"], [-56, 30, 10, "網球場"], [-65, -54, 10, "泳池"], [-40, 323, 10, "園林泳池"], [-77, -2, 11, "Club Ascot 公園"], [-86.5, 146.5, 11, "第8/9座公園"], [-35, 95, 10, "棋藝亭"], [-53, -43, 16, "駿景閣"], [-106.5, -148, 13, "PLAZA ASCOT 駿景廣場"], [150, 95, 20, "沙田馬場"], [-114, -104, 6, "屋苑入口"], [-102, -91, 11, "扶手電梯及樓梯"], [-46, -38, 12, "Club Ascot"], [-22, 171.5, 10, "圓形廣場"], [-44, 102, 10, "園林池塘"], [0, -26, 17, "第6/7座室內大堂"], [25.7, -2.0, 11.5, "VY 7647"], [26.3, 9.0, 12, "校巴 JE 6362"], [26.3, 77.1, 12, "穿梭巴士 YN 5042"], [26.3, 123.7, 12, "培正校巴 VD 208"], [-64, -53, 12, "🔫 水槍"]];
 var CAM_K = Math.sqrt(1.5);
 function camBasis(yaw,pitch){var t=yaw*Math.PI/180,p=pitch*Math.PI/180,ct=Math.cos(t),st=Math.sin(t),cp=Math.cos(p),sp=Math.sin(p);
   return {R:[-st,ct,0],U:[-sp*ct,-sp*st,cp]};}
